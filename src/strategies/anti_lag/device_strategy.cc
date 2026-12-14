@@ -26,7 +26,15 @@ void AntiLagDeviceStrategy::notify_update(const VkAntiLagDataAMD& data) {
         return duration_cast<microseconds>(1s) / data.maxFPS;
     }();
 
-    if (!data.pPresentationInfo || !is_enabled) {
+    if (!is_enabled) {
+        return;
+    }
+    // Simplified Anti-Lag implementations may update mode and maxFPS without
+    // providing presentation information
+    if (!data.pPresentationInfo) {
+        this->frame_index.reset();
+        lock.unlock();
+        this->delay_controller.delay(min_delay);
         return;
     }
 
